@@ -2,78 +2,60 @@ import requests
 from bs4 import BeautifulSoup
 import pandas as pd
 import matplotlib.pyplot as plt
-import time
 
-class UltimateScraper:
+class Scraper:
     def __init__(self):
-        self.base_url = "https://quotes.toscrape.com"
-        self.current_page_url = "/"
+        self.url = "https://realpython.github.io/fake-jobs/"
         self.headers = {"User-Agent": "Mozilla/5.0"}
-        self.all_data = []
+        self.jobs_data = []
 
-    def scrape_everything(self):
-        #The Loop follows the 'Next' button until the end of the site
-        while self.current_page_url:
-            full_url = self.base_url + self.current_page_url
-            print(f"Scraping: {full_url}")
-            
-            response = requests.get(full_url, headers=self.headers)
-            if response.status_code != 200:
-                print("Connection lost.")
-                break
-                
+    def scrape_jobs(self):
+        print(f"Connecting to Job Board...")
+        response = requests.get(self.url, headers=self.headers)
+        
+        if response.status_code == 200:
             soup = BeautifulSoup(response.text, 'html.parser')
-            quotes = soup.find_all('div', class_='quote')
+            cards = soup.find_all('div', class_='card-content')
 
-            for q in quotes:
-                self.all_data.append({
-                    "Quote": q.find('span', class_='text').text,
-                    "Author": q.find('small', class_='author').text,
-                    "Tags": [tag.text for tag in q.find_all('a', class_='tag')]
+            for card in cards:
+                title = card.find('h2', class_='title').text.strip()
+                company = card.find('h3', class_='company').text.strip()
+                location = card.find('p', class_='location').text.strip()
+                
+                self.jobs_data.append({
+                    "Job Title": title,
+                    "Company": company,
+                    "Location": location
                 })
+            print(f"SUCCESS! Extracted {len(self.jobs_data)} Job Postings.")
+        else:
+            print("Connection Failed.")
 
-#Logic to find the 'Next' button
-            next_btn = soup.find('li', class_='next')
-            if next_btn:
-                self.current_page_url = next_btn.find('a')['href']
-        #Under the hood a polite scraper and wait a split second
-                time.sleep(0.5) 
-            else:
-                self.current_page_url = None #stop when no 'Next' button exists
-
-        print(f"\nTotal Items Extracted: {len(self.all_data)}")
-
-    def save_and_plot(self):
-        if not self.all_data:
+    def save_and_visualize(self):
+        if not self.jobs_data:
             return
 
-        # ave  CSV
-        df = pd.DataFrame(self.all_data)
-        df.to_csv("final_scraped_data.csv", index=False)
-        print("💾 File saved as: final_scraped_data.csv")
+        df = pd.DataFrame(self.jobs_data)
+        df.to_csv("internship_job_postings.csv", index=False)
+        print("💾 File saved: internship_job_postings.csv")
 
-        #Analysis
-        top_authors = df['Author'].value_counts().head(10)
-
+        top_titles = df['Job Title'].value_counts().head(10)
         
-        plt.style.use('dark_background') 
-        plt.figure(figsize=(12, 7))
+        plt.style.use('seaborn-v0_8-darkgrid') 
+        plt.figure(figsize=(12, 8))
         
-      
-        top_authors.sort_values().plot(kind='barh', color='cyan', edgecolor='white')
+        top_titles.sort_values().plot(kind='barh', color='darkorange', edgecolor='black')
         
-        plt.title('Top 10 Authors by Quote Frequency', fontsize=16, color='yellow')
-        plt.xlabel('Number of Quotes', fontsize=12)
-        plt.ylabel('Author', fontsize=12)
+        plt.title('Market Analysis: Top 10 Job Roles', fontsize=16, fontweight='bold')
+        plt.xlabel('Number of Openings', fontsize=12)
+        plt.ylabel('Position', fontsize=12)
         
-        plt.grid(axis='x', linestyle='--', alpha=0.7)
         plt.tight_layout()
-        
-        plt.savefig('final_analysis_visual.png')
-        print("📊 Professional chart saved as: final_analysis_visual.png")
+        plt.savefig('task_6_visual.png')
+        print("📊 Visual saved: task_6_visual.png")
         plt.show()
 
 if __name__ == "__main__":
-    scraper = UltimateScraper()
-    scraper.scrape_everything()
-    scraper.save_and_plot()
+    app = Scraper()
+    app.scrape_jobs()
+    app.save_and_visualize()
